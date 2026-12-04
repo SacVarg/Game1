@@ -1,0 +1,55 @@
+name: Android build
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+      - name: Run unit tests
+        run: gradle test
+      - name: Build release APK
+        run: gradle assembleRelease
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: neon-rush-release-apk
+          path: app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+          retention-days: 30
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          name: Neon Rush - ${{ github.ref_name }}
+          generate_release_notes: true
+          body: |
+            ## NEON RUSH
+            A bite-sized offline neon arcade survival game. Dodge hazards, collect energy orbs, complete missions, and chase your high score.
+
+            **Features:** touch steering, escalating difficulty, three-heart survival, orb combos, mission bonuses, pause/restart, sound toggle, and locally saved best score.
+
+            **Install:** download app-release.apk below and open it on an Android 6.0+ device. You may need to allow installs from your file manager.
+
+            **Signing:** this automated build uses the default debug signing configuration because no production signing secret is configured. It is installable for testing; use your own protected release keystore for Play Store distribution.
+          files: app/build/outputs/apk/release/app-release.apk
+          fail_on_unmatched_files: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
