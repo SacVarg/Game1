@@ -48,7 +48,7 @@ public class NeonGameView extends View {
         for(int i=0;i<48;i++) stars.add(new Thing(random.nextFloat()*W,random.nextFloat()*H,random.nextFloat()*1.5f+0.3f,random.nextFloat()*18+8));
         challengeTarget=10+random.nextInt(8); challenge="COLLECT "+challengeTarget+" ORBS";
     }
-    @Override protected void onSizeChanged(int w,int h,int oldw,int oldh){super.onSizeChanged(w,h);sx=w/W;sy=h/H;}
+    @Override protected void onSizeChanged(int w,int h,int oldw,int oldh){super.onSizeChanged(w,h,oldw,oldh);sx=w/W;sy=h/H;}
     @Override protected void onDraw(Canvas canvas){
         super.onDraw(canvas); canvas.save(); canvas.scale(sx,sy); drawBackground(canvas);
         if(screen==HOME)drawHome(canvas); else if(screen==HELP)drawHelp(canvas); else {
