@@ -95,20 +95,20 @@ public class NeonGameView extends View {
     }
     private void updateGame(){
         long now=SystemClock.elapsedRealtime();float dt=lastFrame==0?.016f:Math.min(.034f,(now-lastFrame)/1000f);lastFrame=now;elapsed+=dt;
-        playerX+=(targetX-playerX)*Math.min(1,dt*13);float difficulty=1+elapsed/38f;spawnClock-=dt;
+        playerX+=(targetX-playerX)*Math.min(1,dt*13);float difficulty=GameRules.difficulty(elapsed);spawnClock-=dt;
         if(spawnClock<=0){float x=22+random.nextFloat()*316;hazards.add(new Thing(x,-24,13+random.nextFloat()*7,(190+Math.min(230,elapsed*2.5f))*difficulty*.55f));spawnClock=Math.max(.28f,.92f-elapsed*.006f)+random.nextFloat()*.32f;}
         orbClock-=dt;if(orbClock<=0){orbs.add(new Thing(22+random.nextFloat()*316,-20,9,150+elapsed*1.2f));orbClock=1.35f+random.nextFloat()*1.1f;}
         Iterator<Thing> it=hazards.iterator();
         while(it.hasNext()){Thing h=it.next();h.y+=h.speed*dt;float dx=h.x-playerX,dy=h.y-675;
-            if(dx*dx+dy*dy<=(h.r+13)*(h.r+13)){it.remove();lives--;combo=0;shake=.24f;flash=.22f;burst(playerX,675,0xffff5579);sound(ToneGenerator.TONE_PROP_NACK,130);if(lives<=0){finishGame();return;}}
+            if(GameRules.overlaps(h.x,h.y,h.r,playerX,675,13)){it.remove();lives--;combo=0;shake=.24f;flash=.22f;burst(playerX,675,0xffff5579);sound(ToneGenerator.TONE_PROP_NACK,130);if(lives<=0){finishGame();return;}}
             else if(h.y>H+30)it.remove();else if(h.y>650&&h.y<665&&Math.abs(dx)<h.r+22)score+=1;
         }
         it=orbs.iterator();while(it.hasNext()){Thing o=it.next();o.y+=(155+elapsed*1.4f)*dt;float dx=o.x-playerX,dy=o.y-675;
-            if(dx*dx+dy*dy<=(o.r+18)*(o.r+18)){it.remove();collected++;combo++;score+=10+Math.min(combo,10)*2;burst(o.x,o.y,0xff48f5df);sound(ToneGenerator.TONE_PROP_BEEP,75);
-                if(collected>=challengeTarget){score+=100;challengeTarget+=10;challenge="BONUS +100";flash=.18f;}}
+            if(GameRules.overlaps(o.x,o.y,o.r,playerX,675,18)){it.remove();collected++;combo++;score+=GameRules.orbPoints(combo);burst(o.x,o.y,0xff48f5df);sound(ToneGenerator.TONE_PROP_BEEP,75);
+                if(GameRules.missionComplete(collected,challengeTarget)){score+=100;challengeTarget+=10;challenge="BONUS +100";flash=.18f;}}
             else if(o.y>H+20)it.remove();
         }
-        for(Thing s:sparks){s.x+=s.speed*dt;s.y+=s.rotation*dt;s.r-=dt*15;}sparks.removeIf(s->s.r<=0);
+        Iterator<Thing> sparkIt=sparks.iterator();while(sparkIt.hasNext()){Thing spark=sparkIt.next();spark.x+=spark.speed*dt;spark.y+=spark.rotation*dt;spark.r-=dt*15;if(spark.r<=0)sparkIt.remove();}
         if(shake>0)shake-=dt;if(flash>0)flash-=dt;score+=(int)(dt*(1+elapsed/22f));
     }
     private void finishGame(){screen=OVER;newBest=score>best;if(newBest){best=score;prefs.edit().putInt("best",best).apply();}sound(ToneGenerator.TONE_PROP_NACK,220);invalidate();}
