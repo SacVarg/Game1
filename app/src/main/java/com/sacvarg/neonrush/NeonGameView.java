@@ -31,7 +31,7 @@ public class NeonGameView extends View {
     private long lastFrame=0;
     private boolean muted, newBest=false, lifecyclePaused=false;
     private String challenge;
-    private float sx=1, sy=1;
+    private float sx=1, sy=1, ox=0, oy=0;
 
     private static class Thing {
         float x,y,r,speed,rotation;
@@ -48,9 +48,9 @@ public class NeonGameView extends View {
         for(int i=0;i<48;i++) stars.add(new Thing(random.nextFloat()*W,random.nextFloat()*H,random.nextFloat()*1.5f+0.3f,random.nextFloat()*18+8));
         challengeTarget=10+random.nextInt(8); challenge="COLLECT "+challengeTarget+" ORBS";
     }
-    @Override protected void onSizeChanged(int w,int h,int oldw,int oldh){super.onSizeChanged(w,h,oldw,oldh);sx=w/W;sy=h/H;}
+    @Override protected void onSizeChanged(int w,int h,int oldw,int oldh){super.onSizeChanged(w,h,oldw,oldh);sx=sy=Math.min(w/W,h/H);ox=(w-W*sx)/2f;oy=(h-H*sy)/2f;}
     @Override protected void onDraw(Canvas canvas){
-        super.onDraw(canvas); canvas.save(); canvas.scale(sx,sy); drawBackground(canvas);
+        super.onDraw(canvas); canvas.save(); canvas.translate(ox,oy); canvas.scale(sx,sy); drawBackground(canvas);
         if(screen==HOME)drawHome(canvas); else if(screen==HELP)drawHelp(canvas); else {
             if(screen==PLAY)updateGame(); drawGame(canvas);
             if(screen==PAUSE)drawPause(canvas); if(screen==OVER)drawGameOver(canvas);
@@ -157,7 +157,7 @@ public class NeonGameView extends View {
     }
     private void sound(int tone,int duration){if(!muted)try{tones.startTone(tone,duration);}catch(Exception ignored){}}
     @Override public boolean onTouchEvent(MotionEvent e){
-        float x=e.getX()/sx,y=e.getY()/sy;
+        float x=(e.getX()-ox)/sx,y=(e.getY()-oy)/sy;
         if(e.getAction()==MotionEvent.ACTION_DOWN||e.getAction()==MotionEvent.ACTION_MOVE){
             if(screen==PLAY){targetX=Math.max(18,Math.min(342,x));invalidate();return true;}if(e.getAction()==MotionEvent.ACTION_MOVE)return true;
         }
